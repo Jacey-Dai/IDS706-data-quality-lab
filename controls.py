@@ -12,7 +12,10 @@ def choose_deliveries(inventory):
     inventory is a list of dictionaries read from inventory.csv. Repeated
     delivery IDs can represent repeated attempts. See the expandable Data reference in INVESTIGATION.ipynb.
     """
-    return list(inventory)
+    selected = {}
+    for delivery in inventory:
+        selected.setdefault(delivery["delivery_id"], delivery)
+    return list(selected.values())
 
 
 def normalize_amount(value, schema_id):
