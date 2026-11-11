@@ -3,7 +3,7 @@
 You may modify these functions and transform.sql. Write verification tests in the supplied notebook.
 The surrounding pipeline and critical publication gate are supplied infrastructure.
 """
-from decimal import Decimal
+import re
 
 
 def choose_deliveries(inventory):
@@ -17,7 +17,21 @@ def choose_deliveries(inventory):
 
 def normalize_amount(value, schema_id):
     """Return positive integer USD cents; consult the declared schema contract."""
-    return int(Decimal(value) * 100)
+    if schema_id == "usd_decimal_v1":
+        if not re.fullmatch(r"[0-9]+\.[0-9]{2}", value):
+            raise ValueError(f"Invalid decimal USD amount: {value!r}")
+        dollars, fractional_cents = value.split(".")
+        cents = int(dollars) * 100 + int(fractional_cents)
+    elif schema_id == "usd_cents_v2":
+        if not re.fullmatch(r"[0-9]+", value):
+            raise ValueError(f"Invalid integer cents amount: {value!r}")
+        cents = int(value)
+    else:
+        raise ValueError(f"Unknown amount schema: {schema_id!r}")
+
+    if cents <= 0:
+        raise ValueError(f"Amount must be positive: {value!r}")
+    return cents
 
 
 def store_rows(connection, rows, build_id):
